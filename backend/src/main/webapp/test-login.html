@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录功能测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #3370ff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #82a7fc;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .user-info {
+            background-color: #e2e3e5;
+            color: #383d41;
+            border: 1px solid #d6d8db;
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .test-buttons {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+        }
+        .test-buttons h3 {
+            margin-top: 0;
+            color: #495057;
+        }
+    </style>
+</head>
+<body>
+    <h1>登录功能测试</h1>
+    
+    <form id="loginForm">
+        <div class="form-group">
+            <label for="username">用户名:</label>
+            <input type="text" id="username" name="username" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="password">密码:</label>
+            <input type="password" id="password" name="password" required>
+        </div>
+        
+        <button type="submit">登录</button>
+        <button type="button" onclick="clearForm()">清空</button>
+    </form>
+    
+    <div id="result"></div>
+    <div id="userInfo"></div>
+    
+    <div class="test-buttons">
+        <h3>快速测试</h3>
+        <button onclick="testValidLogin()">测试有效登录</button>
+        <button onclick="testInvalidUsername()">测试无效用户名</button>
+        <button onclick="testInvalidPassword()">测试无效密码</button>
+        <button onclick="testEmptyFields()">测试空字段</button>
+        <button onclick="testNonExistentUser()">测试不存在的用户</button>
+    </div>
+    
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            await performLogin();
+        });
+        
+        async function performLogin() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            const data = {
+                username: username,
+                password: password
+            };
+            
+            try {
+                const response = await fetch('/api/login/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                const resultDiv = document.getElementById('result');
+                const userInfoDiv = document.getElementById('userInfo');
+                
+                if (result.code === 200) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = '登录成功: ' + result.msg;
+                    
+                    // 显示用户信息
+                    if (result.data) {
+                        userInfoDiv.className = 'user-info';
+                        userInfoDiv.innerHTML = `
+                            <h4>用户信息:</h4>
+                            <p><strong>用户ID:</strong> ${result.data.userId}</p>
+                            <p><strong>用户名:</strong> ${result.data.username}</p>
+                            <p><strong>角色:</strong> ${result.data.role}</p>
+                            <p><strong>Token:</strong> ${result.data.token ? result.data.token.substring(0, 20) + '...' : 'N/A'}</p>
+                            <p><strong>邮箱:</strong> ${result.data.email || 'N/A'}</p>
+                            <p><strong>手机:</strong> ${result.data.phone || 'N/A'}</p>
+                        `;
+                    }
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = '登录失败: ' + result.msg;
+                    userInfoDiv.innerHTML = '';
+                }
+                
+            } catch (error) {
+                const resultDiv = document.getElementById('result');
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '请求失败: ' + error.message;
+                document.getElementById('userInfo').innerHTML = '';
+            }
+        }
+        
+        function clearForm() {
+            document.getElementById('loginForm').reset();
+            document.getElementById('result').innerHTML = '';
+            document.getElementById('userInfo').innerHTML = '';
+        }
+        
+        // 测试函数
+        function testValidLogin() {
+            document.getElementById('username').value = 'testuser001';
+            document.getElementById('password').value = '123456';
+            performLogin();
+        }
+        
+        function testInvalidUsername() {
+            document.getElementById('username').value = 'nonexistentuser';
+            document.getElementById('password').value = '123456';
+            performLogin();
+        }
+        
+        function testInvalidPassword() {
+            document.getElementById('username').value = 'testuser001';
+            document.getElementById('password').value = 'wrongpassword';
+            performLogin();
+        }
+        
+        function testEmptyFields() {
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            performLogin();
+        }
+        
+        function testNonExistentUser() {
+            document.getElementById('username').value = 'user123456789';
+            document.getElementById('password').value = '123456';
+            performLogin();
+        }
+    </script>
+</body>
+</html> 

@@ -1,0 +1,11 @@
+id				验证码
+1				3VKX
+2				6KX5
+3				7UKP
+4				86X3
+5				A45D
+6				BDZA
+7				EA7T
+8				SGTD
+9				TL9T
+10				YL9C

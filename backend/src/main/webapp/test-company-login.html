@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>公司登录功能测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #3370ff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #82a7fc;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .company-info {
+            background-color: #e2e3e5;
+            color: #383d41;
+            border: 1px solid #d6d8db;
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .test-buttons {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+        }
+        .test-buttons h3 {
+            margin-top: 0;
+            color: #495057;
+        }
+    </style>
+</head>
+<body>
+    <h1>公司登录功能测试</h1>
+    
+    <form id="loginForm">
+        <div class="form-group">
+            <label for="name">公司名称:</label>
+            <input type="text" id="name" name="name" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="password">密码:</label>
+            <input type="password" id="password" name="password" required>
+        </div>
+        
+        <button type="submit">登录</button>
+        <button type="button" onclick="clearForm()">清空</button>
+    </form>
+    
+    <div id="result"></div>
+    <div id="companyInfo"></div>
+    
+    <div class="test-buttons">
+        <h3>快速测试</h3>
+        <button onclick="testValidLogin()">测试有效登录</button>
+        <button onclick="testInvalidName()">测试无效公司名</button>
+        <button onclick="testInvalidPassword()">测试无效密码</button>
+        <button onclick="testEmptyFields()">测试空字段</button>
+        <button onclick="testNonExistentCompany()">测试不存在的公司</button>
+    </div>
+    
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            await performLogin();
+        });
+        
+        async function performLogin() {
+            const name = document.getElementById('name').value;
+            const password = document.getElementById('password').value;
+            
+            const data = {
+                name: name,
+                password: password
+            };
+            
+            try {
+                const response = await fetch('/api/company/login/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                const resultDiv = document.getElementById('result');
+                const companyInfoDiv = document.getElementById('companyInfo');
+                
+                if (result.code === 200) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = '登录成功: ' + result.msg;
+                    
+                    // 显示公司信息
+                    if (result.data) {
+                        companyInfoDiv.className = 'company-info';
+                        companyInfoDiv.innerHTML = `
+                            <h4>公司信息:</h4>
+                            <p><strong>公司ID:</strong> ${result.data.companyID}</p>
+                            <p><strong>公司名称:</strong> ${result.data.name}</p>
+                            <p><strong>角色:</strong> ${result.data.role}</p>
+                            <p><strong>Token:</strong> ${result.data.token ? result.data.token.substring(0, 20) + '...' : 'N/A'}</p>
+                        `;
+                    }
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = '登录失败: ' + result.msg;
+                    companyInfoDiv.innerHTML = '';
+                }
+                
+            } catch (error) {
+                const resultDiv = document.getElementById('result');
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '请求失败: ' + error.message;
+                document.getElementById('companyInfo').innerHTML = '';
+            }
+        }
+        
+        function clearForm() {
+            document.getElementById('loginForm').reset();
+            document.getElementById('result').innerHTML = '';
+            document.getElementById('companyInfo').innerHTML = '';
+        }
+        
+        // 测试函数
+        function testValidLogin() {
+            document.getElementById('name').value = '测试公司001';
+            document.getElementById('password').value = '123456';
+            performLogin();
+        }
+        
+        function testInvalidName() {
+            document.getElementById('name').value = '不存在的公司';
+            document.getElementById('password').value = '123456';
+            performLogin();
+        }
+        
+        function testInvalidPassword() {
+            document.getElementById('name').value = '测试公司001';
+            document.getElementById('password').value = 'wrongpassword';
+            performLogin();
+        }
+        
+        function testEmptyFields() {
+            document.getElementById('name').value = '';
+            document.getElementById('password').value = '';
+            performLogin();
+        }
+        
+        function testNonExistentCompany() {
+            document.getElementById('name').value = '公司123456789';
+            document.getElementById('password').value = '123456';
+            performLogin();
+        }
+    </script>
+</body>
+</html> 
